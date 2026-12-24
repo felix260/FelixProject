@@ -1,0 +1,8 @@
+{
+  "pages": [
+    { "path": "pages/index/index", "style": { "navigationBarTitleText": "Felix" } },
+    { "path": "pages/profile/index", "style": { "navigationBarTitleText": "个人中心" } }
+  ],
+  "globalStyle": { "navigationBarTextStyle": "black", "navigationBarBackgroundColor": "#f7f7fc", "backgroundColor": "#f7f7fc" },
+  "tabBar": { "color": "#a4a5b4", "selectedColor": "#6c5bd2", "backgroundColor": "#ffffff", "borderStyle": "white", "list": [ { "pagePath": "pages/index/index", "text": "首页" }, { "pagePath": "pages/profile/index", "text": "我的" } ] }
+}

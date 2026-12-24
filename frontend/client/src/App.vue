@@ -1,0 +1,4 @@
+<script lang="ts">export default { onLaunch() {} }</script>
+<style>
+page{background:#f7f7fc;color:#292b3d;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;font-size:28rpx}view,text,button{box-sizing:border-box}button:after{border:0}.page{padding:42rpx 36rpx 80rpx;max-width:760px;margin:0 auto}.kicker{color:#aaa9ba;font-size:20rpx;letter-spacing:3rpx;font-weight:600}.headline{display:block;font-size:48rpx;font-weight:700;margin-top:18rpx}.sub{display:block;color:#9da0ae;font-size:25rpx;margin-top:14rpx;line-height:1.7}.card{background:#fff;border:1rpx solid #eeeff5;border-radius:26rpx}.section-title{font-size:30rpx;font-weight:700;margin:48rpx 0 22rpx}.muted{color:#a7a9b8;font-size:24rpx;line-height:1.7}
+</style>

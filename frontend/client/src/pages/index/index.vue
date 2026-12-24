@@ -1,0 +1,15 @@
+<script setup lang="ts">
+function goProfile() { uni.switchTab({ url: '/pages/profile/index' }) }
+</script>
+<template>
+  <view class="page"><view class="top"><view class="logo">F</view><view><text class="logo-title">FELIX</text><text class="logo-sub">A LITTLE MORE FOCUS</text></view><view class="top-star">✳</view></view>
+    <view class="greeting"><text class="kicker">HELLO, THERE</text><text class="headline">把生活过得更有序。</text><text class="sub">留一点空间给自己，<br />也留一点时间给真正重要的事。</text></view>
+    <view class="hero"><text class="hero-label">YOUR LITTLE SPACE</text><text class="hero-title">从容一点，<br />每一步都算数。</text><text class="hero-copy">你的轻量生活空间</text><view class="hero-shape">✳</view></view>
+    <view class="section-title">探索 Felix</view><view class="card feature" @tap="goProfile"><view class="feature-icon">☺</view><view class="feature-copy"><text class="feature-title">个人中心</text><text class="muted">了解当前账号与服务状态</text></view><text class="arrow">→</text></view>
+    <view class="notice"><text class="notice-icon">✦</text><view><text class="notice-title">正在慢慢变好</text><text class="notice-copy">客户端暂未接入任务、商城或微信登录，敬请期待。</text></view></view>
+    <view class="footer">FELIX · MAKE SPACE FOR WHAT MATTERS</view>
+  </view>
+</template>
+<style scoped>
+.top{display:flex;align-items:center;gap:16rpx}.logo{width:72rpx;height:72rpx;background:#6c5bd2;border-radius:22rpx;color:#fff;display:flex;align-items:center;justify-content:center;font-size:42rpx;font-weight:700}.logo-title,.logo-sub{display:block}.logo-title{font-weight:700;font-size:25rpx;letter-spacing:3rpx}.logo-sub{font-size:15rpx;letter-spacing:2rpx;color:#aaa9bb;margin-top:5rpx}.top-star{margin-left:auto;color:#e3b67d;font-size:34rpx}.greeting{margin:76rpx 0 40rpx}.hero{background:#6c5bd2;color:#fff;border-radius:30rpx;padding:38rpx;min-height:290rpx;position:relative;overflow:hidden}.hero-label{font-size:19rpx;color:#d4cdf9;letter-spacing:2rpx}.hero-title{display:block;font-size:40rpx;font-weight:700;line-height:1.5;margin-top:22rpx}.hero-copy{display:block;color:#d9d4f7;font-size:22rpx;margin-top:20rpx}.hero-shape{position:absolute;right:-20rpx;bottom:-45rpx;width:230rpx;height:230rpx;border-radius:50%;border:1rpx solid #ffffff44;display:flex;align-items:center;justify-content:center;color:#ddd5ff;font-size:105rpx;background:#ffffff0b}.feature{padding:28rpx;display:flex;align-items:center;gap:22rpx}.feature-icon{background:#f1effe;color:#6c5bd2;border-radius:18rpx;width:80rpx;height:80rpx;display:flex;justify-content:center;align-items:center;font-size:38rpx}.feature-copy{flex:1}.feature-title{display:block;font-size:28rpx;font-weight:600;margin-bottom:8rpx}.arrow{color:#aaa9ba}.notice{display:flex;gap:18rpx;padding:28rpx 8rpx;margin-top:30rpx}.notice-icon{color:#e6b676;font-size:32rpx}.notice-title,.notice-copy{display:block}.notice-title{font-size:25rpx;font-weight:600}.notice-copy{font-size:23rpx;color:#a1a2b1;line-height:1.7;margin-top:8rpx}.footer{text-align:center;color:#c1c2cd;font-size:18rpx;letter-spacing:2rpx;margin-top:50rpx}
+</style>

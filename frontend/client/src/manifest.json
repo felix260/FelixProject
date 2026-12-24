@@ -1,0 +1,11 @@
+{
+  "name": "Felix",
+  "appid": "",
+  "description": "Felix 客户端",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "vueVersion": "3",
+  "h5": { "title": "Felix" },
+  "mp-weixin": { "appid": "", "setting": { "urlCheck": true }, "usingComponents": true }
+}
