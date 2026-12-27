@@ -48,7 +48,7 @@ SQLite 数据默认保存在 `backend/data/felix.db`，请定期备份。Redis �
 
 在 Linux x86_64 服务器上，进入项目源码目录后执行 `bash 发布后端.sh`，可使用当前用户的 `~/.dotnet/dotnet` 或 PATH 中的 .NET SDK 构建相同的自包含发布文件，输出到源码目录下的 `publish/api/`。脚本只生成文件，不会更新正式运行目录或重启服务；请根据服务器实际部署配置安装并重启，保留数据库和密钥。
 
-Vue 管理后台更新后，双击项目根目录的 `发布前端.bat`。脚本会在依赖缺失时执行 `npm ci`，再构建前端，并打开 `frontend/admin/dist/`。将 `dist/` 中的内容上传到 Nginx 网站根目录；不要把整个 `dist` 文件夹套在网站根目录下。此脚本只发布 Vue 管理后台，不构建 uni-app 小程序或 H5 客户端。
+Vue 管理后台更新后，双击项目根目录的 `发布前端.bat`。脚本会在依赖缺失时执行 `npm ci`，再构建前端，并打开 `frontend/admin/dist/`。管理后台构建时使用 `/admin/` 路径，将 `dist/` 中的内容复制到 Nginx 网站根目录的 `admin/` 子目录，并为后台路由配置回退到 `/admin/index.html`。此脚本只发布 Vue 管理后台，不构建 uni-app 小程序或 H5 客户端。
 
 在 Linux 服务器上，进入项目源码目录后执行 `bash 发布前端.sh`。脚本使用当前用户的 `~/node22/bin` 或 PATH 中的 Node.js 和 npm，每次按锁文件安装依赖并构建，产物在 `frontend/admin/dist/`。它不会自动复制文件到 Nginx 目录，也不构建 uni-app 客户端。内存较小时请先后运行前后端构建，不要同时运行。
 

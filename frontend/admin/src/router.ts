@@ -6,7 +6,7 @@ import AppLayout from './views/AppLayout.vue'
 import DashboardView from './views/DashboardView.vue'
 import TasksView from './views/TasksView.vue'
 
-const router = createRouter({ history: createWebHistory(), routes: [
+const router = createRouter({ history: createWebHistory(import.meta.env.BASE_URL), routes: [
   { path: '/login', component: LoginView },
   { path: '/', component: AppLayout, meta: { auth: true }, children: [
     { path: '', name: 'dashboard', component: DashboardView },

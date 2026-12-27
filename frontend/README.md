@@ -6,7 +6,7 @@
 
 后端未配置固定监听端口或 launchSettings，未设置监听环境变量时 ASP.NET Core 通常监听 `http://localhost:5000`；部署环境的 `ASPNETCORE_URLS`、`ASPNETCORE_HTTP_PORTS` 等可改变端口。两个 Vite 开发服务器默认将 `/api` 和 `/health` 代理到 `http://127.0.0.1:5000`。如后端端口不同，启动 Vite 前在当前 PowerShell 会话设置 `API_PROXY_TARGET`（例如 `$env:API_PROXY_TARGET='http://127.0.0.1:端口'`）。这只是服务端代理目标，不要放入密码或密钥。
 
-后端需要从运行环境设置 JWT 密钥；首次创建管理员还需设置管理员用户名和密码。请使用后端任务提供的启动方式及凭据，不要将秘密放进前端文件。后台使用 `/api/auth/login`、`/api/auth/me` 及 Bearer 认证的 `/api/tasks`。开发环境后端 CORS 允许 localhost/127.0.0.1 的 5173、8080 端口；使用代理时浏览器请求同源，不依赖跨域设置。生产环境 Vite 代理不生效，应由部署服务器把同源 `/api` 转发给后端，并将后台路由回退到 `index.html`。生产环境应使用 HTTPS。
+后端需要从运行环境设置 JWT 密钥；首次创建管理员还需设置管理员用户名和密码。请使用后端任务提供的启动方式及凭据，不要将秘密放进前端文件。后台使用 `/api/auth/login`、`/api/auth/me` 及 Bearer 认证的 `/api/tasks`。开发环境后端 CORS 允许 localhost/127.0.0.1 的 5173、8080 端口；使用代理时浏览器请求同源，不依赖跨域设置。生产环境 Vite 代理不生效，应由部署服务器把同源 `/api` 转发给后端；管理后台构建路径为 `/admin/`，需将后台路由回退到 `/admin/index.html`。生产环境应使用 HTTPS。
 
 ## 管理后台
 
