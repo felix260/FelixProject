@@ -1,0 +1,28 @@
+# .NET build outputs and machine-specific files
+**/bin/
+**/obj/
+.vs/
+*.user
+*.suo
+
+# Node.js dependencies and generated output
+node_modules/
+**/node_modules/
+**/dist/
+**/.vite/
+
+# Published artifacts are deployed separately from source
+/publish/
+
+# Local databases and logs
+**/data/
+**/logs/
+*.db
+*.db-shm
+*.db-wal
+
+# Local credentials and environment files
+.env
+.env.*
+!*.env.example
+secrets.json

@@ -1,0 +1,11 @@
+{
+  "name": "felix-project",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently --kill-others --names API,ADMIN --prefix-colors blue,green \"dotnet run --project backend/Felix.Api.csproj\" \"npm --prefix frontend/admin run dev\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
