@@ -13,10 +13,10 @@ namespace Felix.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public sealed class AuthController(ISqlSugarClient db, IPasswordHasher<Administrator> hasher, TokenSettings settings) : ControllerBase
+public sealed class AuthController(ISqlSugarClient db, IPasswordHasher<SystemUser> hasher, TokenSettings settings) : ControllerBase
 {
-    private static readonly string DummyHash = new PasswordHasher<Administrator>().HashPassword(
-        new Administrator(), Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
+    private static readonly string DummyHash = new PasswordHasher<SystemUser>().HashPassword(
+        new SystemUser(), Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
 
     [HttpPost("login")]
     [AllowAnonymous]
@@ -24,20 +24,20 @@ public sealed class AuthController(ISqlSugarClient db, IPasswordHasher<Administr
     public IActionResult Login(LoginRequest request)
     {
         var userName = request.UserName.Trim();
-        var admin = db.Queryable<Administrator>().First(x => x.UserName == userName);
-        var result = hasher.VerifyHashedPassword(admin ?? new Administrator(), admin?.PasswordHash ?? DummyHash, request.Password);
-        if (admin is null || result == PasswordVerificationResult.Failed)
+        var user = db.Queryable<SystemUser>().First(x => x.UserName == userName);
+        var result = hasher.VerifyHashedPassword(user ?? new SystemUser(), user?.PasswordHash ?? DummyHash, request.Password);
+        if (user is null || !user.IsEnabled || result == PasswordVerificationResult.Failed)
             return Unauthorized(new { message = "用户名或密码错误。" });
 
         if (result == PasswordVerificationResult.SuccessRehashNeeded)
         {
-            admin.PasswordHash = hasher.HashPassword(admin, request.Password);
-            db.Updateable(admin).UpdateColumns(x => x.PasswordHash).ExecuteCommand();
+            user.PasswordHash = hasher.HashPassword(user, request.Password);
+            db.Updateable(user).UpdateColumns(x => x.PasswordHash).ExecuteCommand();
         }
         var now = DateTime.UtcNow;
         var expires = now.AddMinutes(settings.TokenMinutes);
         var token = new JwtSecurityToken(settings.Issuer, settings.Audience,
-            [new Claim(JwtRegisteredClaimNames.Sub, admin.Id.ToString()), new Claim(JwtRegisteredClaimNames.UniqueName, admin.UserName)],
+            [new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()), new Claim(JwtRegisteredClaimNames.UniqueName, user.UserName)],
             now, expires, new SigningCredentials(new SymmetricSecurityKey(settings.Key), SecurityAlgorithms.HmacSha256));
         Response.Headers.CacheControl = "no-store";
         return Ok(new { accessToken = new JwtSecurityTokenHandler().WriteToken(token), tokenType = "Bearer", expiresAtUtc = expires });
@@ -48,8 +48,21 @@ public sealed class AuthController(ISqlSugarClient db, IPasswordHasher<Administr
     public IActionResult Me()
     {
         if (!int.TryParse(User.FindFirstValue(JwtRegisteredClaimNames.Sub), out var id)) return Unauthorized();
-        var admin = db.Queryable<Administrator>().InSingle(id);
-        return admin is null ? Unauthorized() : Ok(new { admin.Id, admin.UserName });
+        var user = db.Queryable<SystemUser>().InSingle(id);
+        if (user is null || !user.IsEnabled) return Unauthorized();
+        var permissions = db.Ado.GetDataTable("""
+            SELECT DISTINCT p.Code FROM UserRoles ur
+            JOIN Roles r ON r.Id = ur.RoleId AND r.IsEnabled = 1
+            JOIN RolePermissions rp ON rp.RoleId = r.Id
+            JOIN Permissions p ON p.Id = rp.PermissionId
+            WHERE ur.UserId = @userId ORDER BY p.Code
+            """, new { userId = user.Id }).Rows.Cast<System.Data.DataRow>().Select(x => (string)x[0]).ToArray();
+        var menuPaths = db.Ado.GetDataTable("""
+            SELECT DISTINCT m.Path FROM UserRoles ur JOIN Roles r ON r.Id=ur.RoleId AND r.IsEnabled=1
+            JOIN RoleMenus rm ON rm.RoleId=r.Id JOIN Menus m ON m.Id=rm.MenuId AND m.IsEnabled=1
+            WHERE ur.UserId=@userId AND m.Path <> '' ORDER BY m.SortOrder,m.Id
+            """, new { userId = user.Id }).Rows.Cast<System.Data.DataRow>().Select(x => (string)x[0]).ToArray();
+        return Ok(new { user.Id, user.UserName, user.DisplayName, user.DepartmentId, permissions, menuPaths });
     }
 
     [HttpPost("wechat")]

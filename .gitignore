@@ -26,3 +26,4 @@ node_modules/
 .env.*
 !*.env.example
 secrets.json
+/scripts/deploy.local.json

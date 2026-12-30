@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting; // 引入限流功能，限制一段时间内的请求次数。
 using Felix.Api; // 引入项目自己的类型，例如管理员和任务实体。
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer; // 引入 JWT Bearer 登录认证。
 using Microsoft.AspNetCore.Identity; // 引入密码哈希等身份管理功能。
 using Microsoft.IdentityModel.Tokens; // 引入令牌签名和验证相关类型。
@@ -47,6 +48,7 @@ builder.Services.AddSingleton<ISqlSugarClient>(_ => new SqlSugarScope(new Connec
 }));
 // 管理员密码使用 ASP.NET Core 密码哈希器保存，不保存明文密码。
 builder.Services.AddSingleton<IPasswordHasher<Administrator>, PasswordHasher<Administrator>>(); // 注册管理员密码哈希器。
+builder.Services.AddSingleton<IPasswordHasher<SystemUser>, PasswordHasher<SystemUser>>();
 builder.Services.AddControllers(); // 注册控制器服务，使 Controllers 目录中的接口可以工作。
 builder.Services.AddProblemDetails(); // 注册标准化的错误响应服务。
 
@@ -65,6 +67,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     };
 });
 builder.Services.AddAuthorization(); // 注册授权服务，让受保护的接口可以检查用户身份和权限。
+builder.Services.AddSingleton<IAuthorizationHandler, PermissionHandler>();
+foreach (var code in new[] { "system.users", "system.departments", "system.roles", "system.menus", "system.dictionaries", "tasks.manage", "leave.access", "leave.approve" })
+    builder.Services.AddAuthorizationBuilder().AddPolicy(code, policy => policy.RequireAuthenticatedUser().AddRequirements(new PermissionRequirement(code)));
 
 // 开发环境允许跨域的前端地址配置在 appsettings.json 的 Cors:DevelopmentOrigins 中。
 // 本策略只在开发环境启用；生产环境如需跨域，应单独配置并启用相应策略。
@@ -92,12 +97,12 @@ app.UseAuthentication(); // 识别请求中的登录令牌，确定用户身份�
 app.UseAuthorization(); // 根据接口的授权要求检查访问权限。
 app.MapControllers(); // 将控制器里的路由映射为可访问的接口。
 
-// 启动时检查并初始化管理员表与任务表；正式环境仍需规划数据库迁移和备份。
+// 使用版本化迁移初始化或升级数据库；升级前应先备份正式数据。
 var db = app.Services.GetRequiredService<ISqlSugarClient>(); // 从已注册的服务中取得数据库客户端。
-db.CodeFirst.InitTables<Administrator, TaskItem>(); // 根据实体初始化管理员表和任务表。
+DatabaseMigrations.Apply(db, app.Logger);
 
 // 首次创建管理员时，同时通过环境变量提供 SeedAdmin__UserName 和 SeedAdmin__Password。
-// 用户名最长 100 字符，密码为 12～256 字符；创建成功后移除这两个环境变量。
+// 用户名最长 100 字符，密码为 6～256 字符；创建成功后移除这两个环境变量。
 // 仅在数据库没有管理员时创建；修改环境变量不会重置已有账号密码。
 var seedUser = builder.Configuration["SeedAdmin:UserName"]; // 读取首次创建管理员使用的用户名。
 var seedPassword = builder.Configuration["SeedAdmin:Password"]; // 读取首次创建管理员使用的密码。
@@ -108,11 +113,15 @@ if (!db.Queryable<Administrator>().Any()) // 只在管理员表没有任何账�
     if (!string.IsNullOrWhiteSpace(seedUser)) // 如果两项都已提供，则创建管理员。
     {
         seedUser = seedUser.Trim(); // 去掉用户名首尾空格。
-        if (seedUser.Length > 100 || seedPassword!.Length is < 12 or > 256) // 校验用户名和密码长度；! 表示此处密码已确认非空。
-            throw new InvalidOperationException("Seed administrator username must be at most 100 characters and password must contain 12–256 characters."); // 长度不符合要求时中止启动。
+        if (seedUser.Length > 100 || seedPassword!.Length is < 6 or > 256) // 校验用户名和密码长度；! 表示此处密码已确认非空。
+            throw new InvalidOperationException("Seed administrator username must be at most 100 characters and password must contain 6–256 characters."); // 长度不符合要求时中止启动。
         var administrator = new Administrator { UserName = seedUser }; // 创建管理员对象，并设置用户名。
         administrator.PasswordHash = app.Services.GetRequiredService<IPasswordHasher<Administrator>>().HashPassword(administrator, seedPassword); // 对密码进行哈希，不将明文存入数据库。
         db.Insertable(administrator).ExecuteCommand(); // 将管理员记录写入 SQLite。
+        var managedUser = new SystemUser { UserName = seedUser, DisplayName = seedUser, PasswordHash = administrator.PasswordHash, IsEnabled = true, CreatedAtUtc = DateTime.UtcNow };
+        managedUser.Id = db.Insertable(managedUser).ExecuteReturnIdentity();
+        var superAdmin = db.Queryable<SystemRole>().First(x => x.Code == "superadmin");
+        db.Ado.ExecuteCommand("INSERT INTO UserRoles (UserId, RoleId) VALUES (@userId, @roleId)", new { userId = managedUser.Id, roleId = superAdmin.Id });
         app.Logger.LogInformation("Initial administrator created. Remove the seed credentials from the environment."); // 记录创建成功，提醒移除初始化凭据。
     }
     else app.Logger.LogWarning("No administrator exists. Configure SeedAdmin__UserName and SeedAdmin__Password and restart to create one."); // 两项都没填时仅记录警告，应用仍会启动。

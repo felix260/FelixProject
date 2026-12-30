@@ -9,6 +9,7 @@ const loading = ref(false)
 const total = ref<number | null>(null)
 const recent = ref<Task[]>([])
 async function load() {
+  if (!auth.user?.permissions?.includes('tasks.manage')) { total.value = null; recent.value = []; return }
   loading.value = true
   try { const data = await taskApi.list(auth.token, 1, 5); total.value = data.total; recent.value = data.items }
   catch (error) { if (auth.token) ElMessage.error(error instanceof Error ? error.message : '获取任务失败') }

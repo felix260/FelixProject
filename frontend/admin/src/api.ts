@@ -1,8 +1,18 @@
-export interface Admin { id: number; userName: string }
+export interface Admin { id: number; userName: string; displayName?: string; departmentId?: number | null; permissions?: string[]; menuPaths?: string[] }
 export interface LoginResponse { accessToken: string; tokenType: string; expiresAtUtc: string }
 export interface Task { id: number; title: string; description: string; isCompleted: boolean; createdAtUtc: string; updatedAtUtc: string }
 export interface TaskInput { title: string; description: string; isCompleted: boolean }
 export interface TaskPage { items: Task[]; total: number; page: number; pageSize: number }
+export interface Department { id: number; parentId: number | null; name: string; sortOrder: number; isEnabled: boolean }
+export type DepartmentInput = Omit<Department, 'id'>
+export interface SystemUser { id: number; userName: string; displayName: string; departmentId: number | null; departmentName: string; isEnabled: boolean; createdAtUtc: string; roleNames: string; roleIds: number[] }
+export interface SystemRole { id: number; name: string; code: string; description: string; isEnabled: boolean; permissionIds: number[]; menuIds: number[] }
+export interface SystemPermission { id: number; code: string; name: string }
+export interface SystemMenu { id: number; parentId: number | null; name: string; path: string; icon: string; permissionCode: string; sortOrder: number; isEnabled: boolean }
+export interface DictionaryItem { id: number; typeId: number; label: string; value: string; sortOrder: number; isEnabled: boolean }
+export interface DictionaryType { id: number; name: string; code: string; isEnabled: boolean; items: DictionaryItem[] }
+export interface LeaveApplication { id: number; userId: number; applicantName: string; startAtUtc: string; endAtUtc: string; reason: string; status: 'Pending' | 'Approved' | 'Rejected' | 'Cancelled'; reviewNote: string; reviewerName?: string | null; reviewedAtUtc?: string | null; createdAtUtc: string }
+export interface LeaveApplicationInput { startAt: string; endAt: string; reason: string }
 
 export class ApiError extends Error { constructor(message: string, public status = 0) { super(message) } }
 
@@ -32,4 +42,39 @@ export const taskApi = {
   create: (token: string, data: TaskInput) => request<Task>('/api/tasks', { method: 'POST', body: JSON.stringify(data) }, token),
   update: (token: string, id: number, data: TaskInput) => request<Task>(`/api/tasks/${id}`, { method: 'PUT', body: JSON.stringify(data) }, token),
   delete: (token: string, id: number) => request<void>(`/api/tasks/${id}`, { method: 'DELETE' }, token),
+}
+
+export const departmentApi = {
+  list: (token: string) => request<Department[]>('/api/departments', {}, token),
+  create: (token: string, data: DepartmentInput) => request<Department>('/api/departments', { method: 'POST', body: JSON.stringify(data) }, token),
+  update: (token: string, id: number, data: DepartmentInput) => request<Department>(`/api/departments/${id}`, { method: 'PUT', body: JSON.stringify(data) }, token),
+  delete: (token: string, id: number) => request<void>(`/api/departments/${id}`, { method: 'DELETE' }, token),
+}
+
+export const systemApi = {
+  users: (token: string) => request<SystemUser[]>('/api/users', {}, token),
+  saveUser: (token: string, data: object, id?: number) => request<SystemUser>(id ? `/api/users/${id}` : '/api/users', { method: id ? 'PUT' : 'POST', body: JSON.stringify(data) }, token),
+  deleteUser: (token: string, id: number) => request<void>(`/api/users/${id}`, { method: 'DELETE' }, token),
+  roles: (token: string) => request<SystemRole[]>('/api/roles', {}, token),
+  assignableRoles: (token: string) => request<SystemRole[]>('/api/roles/assignable', {}, token),
+  permissions: (token: string) => request<SystemPermission[]>('/api/roles/permissions', {}, token),
+  saveRole: (token: string, data: object, id?: number) => request<SystemRole>(id ? `/api/roles/${id}` : '/api/roles', { method: id ? 'PUT' : 'POST', body: JSON.stringify(data) }, token),
+  deleteRole: (token: string, id: number) => request<void>(`/api/roles/${id}`, { method: 'DELETE' }, token),
+  menus: (token: string) => request<SystemMenu[]>('/api/menus', {}, token),
+  saveMenu: (token: string, data: object, id?: number) => request<SystemMenu>(id ? `/api/menus/${id}` : '/api/menus', { method: id ? 'PUT' : 'POST', body: JSON.stringify(data) }, token),
+  deleteMenu: (token: string, id: number) => request<void>(`/api/menus/${id}`, { method: 'DELETE' }, token),
+  dictionaries: (token: string) => request<DictionaryType[]>('/api/dictionaries', {}, token),
+  saveDictionaryType: (token: string, data: object, id?: number) => request<DictionaryType>(id ? `/api/dictionaries/types/${id}` : '/api/dictionaries/types', { method: id ? 'PUT' : 'POST', body: JSON.stringify(data) }, token),
+  deleteDictionaryType: (token: string, id: number) => request<void>(`/api/dictionaries/types/${id}`, { method: 'DELETE' }, token),
+  saveDictionaryItem: (token: string, typeId: number, data: object, id?: number) => request<DictionaryItem>(id ? `/api/dictionaries/items/${id}` : `/api/dictionaries/types/${typeId}/items`, { method: id ? 'PUT' : 'POST', body: JSON.stringify(data) }, token),
+  deleteDictionaryItem: (token: string, id: number) => request<void>(`/api/dictionaries/items/${id}`, { method: 'DELETE' }, token),
+}
+
+export const leaveApi = {
+  list: (token: string) => request<LeaveApplication[]>('/api/leaves', {}, token),
+  create: (token: string, data: LeaveApplicationInput) => request<{ id: number; status: string }>('/api/leaves', { method: 'POST', body: JSON.stringify(data) }, token),
+  update: (token: string, id: number, data: LeaveApplicationInput) => request<void>(`/api/leaves/${id}`, { method: 'PUT', body: JSON.stringify(data) }, token),
+  cancel: (token: string, id: number) => request<void>(`/api/leaves/${id}`, { method: 'DELETE' }, token),
+  approve: (token: string, id: number) => request<void>(`/api/leaves/${id}/approve`, { method: 'POST', body: JSON.stringify({}) }, token),
+  reject: (token: string, id: number, note: string) => request<void>(`/api/leaves/${id}/reject`, { method: 'POST', body: JSON.stringify({ note }) }, token),
 }

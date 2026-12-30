@@ -5,7 +5,7 @@ using SqlSugar;
 namespace Felix.Api.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Policy = "tasks.manage")]
 [Route("api/tasks")]
 public sealed class TasksController(ISqlSugarClient db) : ControllerBase
 {
